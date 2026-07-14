@@ -1,0 +1,289 @@
+openapi: 3.1.0
+info:
+  title: Riverside Business API
+  version: 3.0.0
+  description: Community-authored OpenAPI description of the documented Riverside Business API v3 endpoints.
+  contact:
+    url: https://docs.riverside.fm/quickstart
+servers:
+  - url: https://platform.riverside.fm/api/v3
+security:
+  - bearerAuth: []
+tags:
+  - name: Workspace
+  - name: Recordings
+  - name: Exports
+  - name: Downloads
+  - name: Webinars
+  - name: Edits
+  - name: Timelines
+paths:
+  /productions:
+    get:
+      operationId: listWorkspace
+      summary: List workspace hierarchy
+      tags: [Workspace]
+      responses:
+        '200': { description: Productions, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Production' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /recordings:
+    get:
+      operationId: listRecordings
+      summary: List all recordings
+      tags: [Recordings]
+      parameters:
+        - { $ref: '#/components/parameters/StudioId' }
+        - { $ref: '#/components/parameters/ProjectId' }
+        - { $ref: '#/components/parameters/StartDate' }
+        - { $ref: '#/components/parameters/EndDate' }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200': { description: Paginated recordings, content: { application/json: { schema: { $ref: '#/components/schemas/RecordingPage' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /recordings/{recordingId}:
+    parameters:
+      - { $ref: '#/components/parameters/RecordingId' }
+    get:
+      operationId: getRecording
+      summary: Get a recording
+      tags: [Recordings]
+      responses:
+        '200': { description: Recording details, content: { application/json: { schema: { $ref: '#/components/schemas/Recording' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteRecording
+      summary: Soft-delete a recording
+      tags: [Recordings]
+      responses:
+        '202': { description: Recording accepted for deletion }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /exports:
+    get:
+      operationId: listExports
+      summary: List all exports
+      tags: [Exports]
+      parameters:
+        - { $ref: '#/components/parameters/StudioId' }
+        - { $ref: '#/components/parameters/ProjectId' }
+        - { $ref: '#/components/parameters/StartDate' }
+        - { $ref: '#/components/parameters/EndDate' }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200': { description: Paginated exports, content: { application/json: { schema: { $ref: '#/components/schemas/ExportPage' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /exports/{exportId}:
+    parameters:
+      - { $ref: '#/components/parameters/ExportId' }
+    get:
+      operationId: getExport
+      summary: Get an export
+      tags: [Exports]
+      responses:
+        '200': { description: Export details, content: { application/json: { schema: { $ref: '#/components/schemas/Export' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteExport
+      summary: Permanently delete an export
+      tags: [Exports]
+      responses:
+        '204': { description: Export deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /download/file/{id}:
+    get:
+      operationId: downloadFile
+      summary: Download a track file
+      tags: [Downloads]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '301': { description: Redirect to a signed file URL, headers: { Location: { schema: { type: string, format: uri } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /download/transcription/{recordingId}:
+    get:
+      operationId: downloadTranscription
+      summary: Download a transcription
+      tags: [Downloads]
+      parameters:
+        - { $ref: '#/components/parameters/RecordingId' }
+        - { name: type, in: query, required: true, schema: { type: string, enum: [srt, txt] } }
+        - { name: fileName, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Transcription content, content: { text/plain: { schema: { type: string } }, application/x-subrip: { schema: { type: string } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /download/export/{exportId}:
+    get:
+      operationId: downloadExport
+      summary: Download exported media
+      tags: [Downloads]
+      parameters:
+        - { $ref: '#/components/parameters/ExportId' }
+      responses:
+        '301': { description: Redirect to a signed file URL, headers: { Location: { schema: { type: string, format: uri } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /events/{eventId}/registrants:
+    parameters:
+      - { $ref: '#/components/parameters/EventId' }
+    post:
+      operationId: createWebinarRegistrant
+      summary: Create a webinar registrant
+      tags: [Webinars]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRegistrant' }
+      responses:
+        '200': { description: Registration created, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Duplicate registration }
+        '422': { description: Validation error }
+    get:
+      operationId: getWebinarRegistrants
+      summary: Get webinar registrants
+      tags: [Webinars]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [registeredAt, email, name], default: registeredAt } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: desc } }
+        - { name: approved, in: query, schema: { type: boolean } }
+        - { name: participated, in: query, schema: { type: boolean } }
+        - { name: search, in: query, schema: { type: string } }
+        - { name: updated_after, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200': { description: Registrants page, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Event belongs to another account }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /edits:
+    get:
+      operationId: listEdits
+      summary: List edits
+      tags: [Edits]
+      parameters:
+        - { $ref: '#/components/parameters/StudioId' }
+        - { $ref: '#/components/parameters/ProjectId' }
+        - { $ref: '#/components/parameters/StartDate' }
+        - { $ref: '#/components/parameters/EndDate' }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200': { description: Paginated edits, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /edits/{clipId}/timeline:
+    post:
+      operationId: createTimelineExport
+      summary: Create a timeline export
+      tags: [Timelines]
+      parameters:
+        - { name: clipId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target, include_comments_markers_chapters]
+              properties:
+                target: { type: string, enum: [premiere_pro, final_cut_pro, pro_tools] }
+                include_comments_markers_chapters: { type: boolean }
+      responses:
+        '202': { description: Timeline export queued, content: { application/json: { schema: { $ref: '#/components/schemas/Timeline' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /timelines/{timelineId}:
+    get:
+      operationId: getTimelineExport
+      summary: Get timeline export status
+      tags: [Timelines]
+      parameters:
+        - { $ref: '#/components/parameters/TimelineId' }
+      responses:
+        '200': { description: Timeline export status, content: { application/json: { schema: { $ref: '#/components/schemas/Timeline' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: Stale timeline export ID }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /download/timeline/{timelineId}:
+    get:
+      operationId: downloadTimeline
+      summary: Download a timeline ZIP
+      tags: [Downloads, Timelines]
+      parameters:
+        - { $ref: '#/components/parameters/TimelineId' }
+      responses:
+        '301': { description: Redirect to a short-lived signed ZIP URL, headers: { Location: { schema: { type: string, format: uri } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Edit belongs to another account }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Timeline is not ready }
+        '410': { description: Stale timeline export ID }
+        '429': { $ref: '#/components/responses/RateLimited' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    StudioId: { name: studioId, in: query, schema: { type: string } }
+    ProjectId: { name: projectId, in: query, schema: { type: string } }
+    StartDate: { name: start_date, in: query, schema: { type: string } }
+    EndDate: { name: end_date, in: query, schema: { type: string } }
+    RecordingId: { name: recordingId, in: path, required: true, schema: { type: string } }
+    ExportId: { name: exportId, in: path, required: true, schema: { type: string } }
+    EventId: { name: eventId, in: path, required: true, schema: { type: string } }
+    TimelineId: { name: timelineId, in: path, required: true, schema: { type: string } }
+  responses:
+    Unauthorized: { description: Missing or invalid API token }
+    NotFound: { description: Resource not found or not accessible }
+    RateLimited: { description: Rate limit exceeded }
+  schemas:
+    Project:
+      type: object
+      additionalProperties: true
+      properties: { id: { type: string }, name: { type: string }, created_date: { type: string, format: date-time }, num_recordings: { type: number } }
+    Studio:
+      type: object
+      additionalProperties: true
+      properties: { id: { type: string }, name: { type: string }, created_date: { type: string, format: date-time }, num_recordings: { type: number }, projects: { type: array, items: { $ref: '#/components/schemas/Project' } } }
+    Production:
+      type: object
+      additionalProperties: true
+      properties: { id: { type: string }, name: { type: string }, created_date: { type: string, format: date-time }, num_recordings: { type: number }, studios: { type: array, items: { $ref: '#/components/schemas/Studio' } } }
+    Recording:
+      type: object
+      additionalProperties: true
+      properties: { recording_id: { type: string }, name: { type: string }, project_id: { type: string }, project_name: { type: string }, studio_id: { type: string }, studio_name: { type: string }, status: { type: string }, created_date: { type: string, format: date-time }, tracks: { type: array, items: { type: object, additionalProperties: true } }, transcription: { type: object, additionalProperties: true } }
+    Export:
+      type: object
+      additionalProperties: true
+      properties: { export_id: { type: string }, name: { type: string }, project_id: { type: string }, project_name: { type: string }, studio_id: { type: string }, studio_name: { type: string }, status: { type: string }, created_date: { type: string, format: date-time }, type: { type: string }, quality: { type: string }, download_url: { type: [string, 'null'], format: uri }, error: {} }
+    RecordingPage: { allOf: [{ $ref: '#/components/schemas/Page' }, { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Recording' } } } }] }
+    ExportPage: { allOf: [{ $ref: '#/components/schemas/Page' }, { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Export' } } } }] }
+    Page:
+      type: object
+      properties: { page: { type: integer }, next_page_url: { type: [string, 'null'], format: uri }, total_items: { type: integer }, total_pages: { type: integer } }
+    CreateRegistrant:
+      type: object
+      required: [email, first_name, last_name]
+      properties: { email: { type: string, format: email }, first_name: { type: string }, last_name: { type: string }, custom_fields: { type: object, additionalProperties: true } }
+    Timeline:
+      type: object
+      additionalProperties: true
+      properties: { timeline_id: { type: string }, status: { type: string, enum: [queued, processing, done, failed] }, download_url: { type: [string, 'null'], format: uri }, error: {} }

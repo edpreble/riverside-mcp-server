@@ -1,0 +1,25 @@
+{
+  "name": "riverside-mcp-server",
+  "version": "1.0.0",
+  "description": "Stdio MCP server for the Riverside Business API v3",
+  "type": "module",
+  "bin": { "riverside-mcp-server": "dist/index.js" },
+  "files": ["dist", "openapi.yaml", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "test": "npm run build && node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0"
+  },
+  "license": "MIT"
+}
